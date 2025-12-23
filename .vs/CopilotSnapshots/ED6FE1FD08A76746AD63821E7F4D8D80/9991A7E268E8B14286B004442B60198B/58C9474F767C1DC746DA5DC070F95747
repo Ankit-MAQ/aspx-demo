@@ -1,0 +1,82 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Net.Http;
+using System.Text;
+using System.Threading.Tasks;
+using System.Web.UI;
+using Newtonsoft.Json;
+
+namespace StudentPortal_Poc
+{
+    public partial class StudentList : System.Web.UI.Page
+    {
+        protected async void Page_Load(object sender, EventArgs e)
+        {
+            if (!IsPostBack)
+            {
+                await LoadStudentData();
+            }
+        }
+
+        private async Task LoadStudentData()
+        {
+            try
+            {
+                using (HttpClient client = new HttpClient())
+                {
+                    client.Timeout = TimeSpan.FromSeconds(30);
+
+                    HttpResponseMessage response = await client.GetAsync(
+                        "https://mp493fbdb64c15395114.free.beeceptor.com/api/users"
+                    );
+
+                    if (response.IsSuccessStatusCode)
+                    {
+                        string responseBody = await response.Content.ReadAsStringAsync();
+                        
+                        if (string.IsNullOrEmpty(responseBody))
+                        {
+                            ShowMessage("No student data available.", "error");
+                            return;
+                        }
+
+                        List<Student> students = JsonConvert.DeserializeObject<List<Student>>(responseBody);
+
+                        if (students != null && students.Count > 0)
+                        {
+                            gvStudents.DataSource = students;
+                            gvStudents.DataBind();
+                        }
+                        else
+                        {
+                            ShowMessage("No student records found.", "error");
+                        }
+                    }
+                    else
+                    {
+                        ShowMessage($"Error: {response.StatusCode} - {response.ReasonPhrase}", "error");
+                    }
+                }
+            }
+            catch (HttpRequestException ex)
+            {
+                ShowMessage($"Network error: {ex.Message}", "error");
+            }
+            catch (JsonException ex)
+            {
+                ShowMessage($"Data format error: {ex.Message}", "error");
+            }
+            catch (Exception ex)
+            {
+                ShowMessage($"Error loading students: {ex.Message}", "error");
+            }
+        }
+
+        private void ShowMessage(string message, string type)
+        {
+            lblMessage.Text = message;
+            lblMessage.CssClass = $"message {type}";
+            lblMessage.Visible = true;
+        }
+    }
+}

@@ -1,0 +1,102 @@
+﻿using System;
+using System.Net.Http;
+using System.Text;
+using System.Threading.Tasks;
+using System.Web.UI;
+using System.Web.UI.WebControls;
+
+namespace StudentPortal_Poc
+{
+    public partial class Education : Page
+    {
+        protected void btnBack_Click(object sender, EventArgs e)
+        {
+            // Navigate back to the previous step
+            Response.Redirect("Default.aspx");
+        }
+
+        protected async void btnApprove_Click(object sender, EventArgs e)
+        {
+            // Disable the button to prevent multiple clicks
+            btnApprove.Enabled = false;
+
+            try
+            {
+                var studentData = new
+                {
+                    Name = Session["Name"],
+                    Email = Session["Email"],
+                    Degree = txtDegree?.Text,
+                    University = txtUniversity?.Text
+                };
+
+                string json = Newtonsoft.Json.JsonConvert.SerializeObject(studentData);
+
+                using (HttpClient client = new HttpClient())
+                {
+                    client.Timeout = TimeSpan.FromSeconds(30);
+                    var content = new StringContent(json, Encoding.UTF8, "application/json");
+
+                    try
+                    {
+                        // Add detailed logging
+                        System.Diagnostics.Debug.WriteLine("[DEBUG] Starting POST request...");
+                        System.Diagnostics.Debug.WriteLine($"[DEBUG] URL: https://mp493fbdb64c15395114.free.beeceptor.com/api/users");
+                        System.Diagnostics.Debug.WriteLine($"[DEBUG] Content: {json}");
+
+                        HttpResponseMessage response =
+                            await client.PostAsync(
+                                "https://mp493fbdb64c15395114.free.beeceptor.com/api/users",
+                                content
+                            );
+
+                        System.Diagnostics.Debug.WriteLine($"[DEBUG] Response received: {response.StatusCode}");
+
+                        if (response.IsSuccessStatusCode)
+                        {
+                            System.Diagnostics.Debug.WriteLine("[DEBUG] Success! Showing success message...");
+                            Response.Write("<h2 style='color: green;'>✓ Approval Successful!</h2>");
+                            Response.Write("<p>Your student data has been submitted for approval.</p>");
+                            Response.Write("<a href='Default.aspx'>Go Back to Home</a>");
+                        }
+                        else
+                        {
+                            string responseBody = await response.Content.ReadAsStringAsync();
+                            System.Diagnostics.Debug.WriteLine($"[DEBUG] Error Response: {response.StatusCode} - {responseBody}");
+                            Response.Write($"<h2 style='color: red;'>✗ Approval Failed</h2>");
+                            Response.Write($"<p>Status: {response.StatusCode}</p>");
+                            Response.Write($"<p>Response: {responseBody}</p>");
+                            Response.Write("<a href='Education.aspx'>Try Again</a>");
+                        }
+                    }
+                    catch (TaskCanceledException ex)
+                    {
+                        System.Diagnostics.Debug.WriteLine($"[DEBUG] Timeout: {ex.Message}");
+                        Response.Write($"<h2 style='color: red;'>✗ Request Timeout</h2>");
+                        Response.Write($"<p>The request took too long. Please try again.</p>");
+                        Response.Write("<a href='Education.aspx'>Try Again</a>");
+                    }
+                    catch (HttpRequestException ex)
+                    {
+                        System.Diagnostics.Debug.WriteLine($"[DEBUG] Network Error: {ex.Message}");
+                        Response.Write($"<h2 style='color: red;'>✗ Network Error</h2>");
+                        Response.Write($"<p>{ex.Message}</p>");
+                        Response.Write("<p>Make sure you have internet connection and the API endpoint is reachable.</p>");
+                        Response.Write("<a href='Education.aspx'>Try Again</a>");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[DEBUG] General Error: {ex.GetType().Name} - {ex.Message}");
+                Response.Write($"<h2 style='color: red;'>✗ Error</h2>");
+                Response.Write($"<p>{ex.GetType().Name}: {ex.Message}</p>");
+                Response.Write("<a href='Education.aspx'>Try Again</a>");
+            }
+            finally
+            {
+                btnApprove.Enabled = true;
+            }
+        }
+    }
+}

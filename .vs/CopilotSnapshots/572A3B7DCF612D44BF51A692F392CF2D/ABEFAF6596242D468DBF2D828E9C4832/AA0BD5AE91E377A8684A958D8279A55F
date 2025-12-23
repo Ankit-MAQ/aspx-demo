@@ -1,0 +1,19 @@
+﻿using System;
+using System.Web.UI;
+using System.Web.UI.WebControls;
+
+namespace StudentPortal_Poc
+{
+    public partial class _Default : Page
+    {
+        protected void BtnNext_Click(object sender, EventArgs e)
+        {
+            // Store data temporarily in Session
+            Session["Name"] = txtName.Text;
+            Session["Email"] = txtEmail.Text;
+
+            // Navigate to Step 2
+            Response.Redirect("Education.aspx");
+        }
+    }
+}

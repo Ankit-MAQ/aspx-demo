@@ -1,0 +1,12 @@
+﻿using System;
+using System.Xml.Linq;
+
+protected void btnNext_Click(object sender, EventArgs e)
+{
+	// Store data temporarily in Session
+	Session["Name"] = txtName.Text;
+	Session["Email"] = txtEmail.Text;
+
+	// Navigate to Step 2
+	Response.Redirect("Education.aspx");
+}

@@ -1,0 +1,99 @@
+﻿using System;
+using System.Net.Http;
+using System.Text;
+using System.Threading.Tasks;
+using System.Web.UI;
+using System.Web.UI.WebControls;
+
+namespace StudentPortal_Poc
+{
+    public partial class Education : Page
+    {
+        protected void btnBack_Click(object sender, EventArgs e)
+        {
+            // Navigate back to the previous step
+            Response.Redirect("Default.aspx");
+        }
+
+        protected void btnApprove_Click(object sender, EventArgs e)
+        {
+            // Call async method and wait for completion
+            ApproveStudentAsync().Wait();
+        }
+
+        private async Task ApproveStudentAsync()
+        {
+            try
+            {
+                var studentData = new
+                {
+                    Name = Session["Name"],
+                    Email = Session["Email"],
+                    Degree = txtDegree?.Text,
+                    University = txtUniversity?.Text
+                };
+
+                string json = Newtonsoft.Json.JsonConvert.SerializeObject(studentData);
+                
+                // Debug: Log the JSON being sent
+                System.Diagnostics.Debug.WriteLine($"[DEBUG] Sending JSON: {json}");
+                Response.Write($"<script>console.log('Sending data: {json}');</script>");
+
+                using (HttpClient client = new HttpClient())
+                {
+                    // Set timeout to prevent hanging
+                    client.Timeout = TimeSpan.FromSeconds(30);
+
+                    var content = new StringContent(json, Encoding.UTF8, "application/json");
+
+                    try
+                    {
+                        System.Diagnostics.Debug.WriteLine("[DEBUG] Starting API call to Beeceptor...");
+                        Response.Write("<script>console.log('Starting API call...');</script>");
+
+                        HttpResponseMessage response =
+                            await client.PostAsync(
+                                "https://mp493fbdb64c15395114.free.beeceptor.com/api/users",
+                                content
+                            );
+
+                        System.Diagnostics.Debug.WriteLine($"[DEBUG] API Response Status: {response.StatusCode}");
+                        Response.Write($"<script>console.log('API Response: {response.StatusCode}');</script>");
+
+                        if (response.IsSuccessStatusCode)
+                        {
+                            // API call succeeded, now redirect
+                            System.Diagnostics.Debug.WriteLine("[DEBUG] Success! Redirecting to approval page...");
+                            Response.Redirect("https://localhost:4200/approve");
+                        }
+                        else
+                        {
+                            string responseBody = await response.Content.ReadAsStringAsync();
+                            string errorMsg = $"Approval failed. Status: {response.StatusCode}, Response: {responseBody}";
+                            System.Diagnostics.Debug.WriteLine($"[DEBUG] {errorMsg}");
+                            Response.Write($"<h3>{errorMsg}</h3>");
+                        }
+                    }
+                    catch (TaskCanceledException ex)
+                    {
+                        string errorMsg = $"Request timeout or was cancelled: {ex.Message}";
+                        System.Diagnostics.Debug.WriteLine($"[DEBUG] {errorMsg}");
+                        Response.Write($"<h3>{errorMsg}</h3>");
+                    }
+                    catch (HttpRequestException ex)
+                    {
+                        string errorMsg = $"Network error: {ex.Message}";
+                        System.Diagnostics.Debug.WriteLine($"[DEBUG] {errorMsg}");
+                        Response.Write($"<h3>{errorMsg}</h3>");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                string errorMsg = $"Error: {ex.GetType().Name} - {ex.Message}";
+                System.Diagnostics.Debug.WriteLine($"[DEBUG] {errorMsg}");
+                Response.Write($"<h3>{errorMsg}</h3>");
+            }
+        }
+    }
+}

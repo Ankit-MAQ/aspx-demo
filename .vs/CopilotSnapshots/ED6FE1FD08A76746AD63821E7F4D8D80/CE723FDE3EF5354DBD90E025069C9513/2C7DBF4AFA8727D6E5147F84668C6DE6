@@ -1,0 +1,85 @@
+﻿<%@ Master Language="C#" AutoEventWireup="true" CodeBehind="Site.master.cs"
+    Inherits="StudentPortal_Poc.SiteMaster" %>
+
+<!DOCTYPE html>
+<html>
+<head runat="server">
+    <title>Student Portal</title>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+        }
+
+        .header {
+            height: 60px;
+            background-color: #1976d2;
+            color: white;
+            display: flex;
+            align-items: center;
+            padding: 0 20px;
+        }
+
+        .container {
+            display: flex;
+            width: 100%;
+            height: calc(100vh - 60px);
+        }
+
+        .sidebar {
+            width: 200px;
+            background-color: #f4f4f4;
+            padding: 10px;
+            box-sizing: border-box;
+            }
+
+        .sidebar a {
+            display: block;
+            margin-bottom: 10px;
+            text-decoration: none;
+            color: #333;
+        }
+
+        .sidebar a:hover {
+            font-weight: bold;
+        }
+
+        .content {
+            flex: 1;
+            padding: 20px;
+        }
+    </style>
+</head>
+
+<body>
+    <form runat="server">
+        <!-- Header -->
+        <div class="header">
+            <h3>ASPX Solution (Legacy)</h3>
+        </div>
+
+        <!-- Body -->
+        <div class="container">
+            <!-- Left Navigation -->
+            <div class="sidebar">
+
+                <a href="StudentEntryForm.aspx">Add Student</a>
+                <a href="StudentList.aspx">Student List</a>
+
+                <!-- Angular Navigation -->
+                <hr />
+                <a href="http://localhost:4200/home">Angular Home</a>
+                <a href="http://localhost:4200/approve-student">Approve Students</a>
+            </div>
+
+            <!-- Page Content -->
+            <div class="content">
+                <asp:ContentPlaceHolder
+                    ID="MainContent"
+                    runat="server" />
+            </div>
+        </div>
+    </form>
+</body>
+</html>
